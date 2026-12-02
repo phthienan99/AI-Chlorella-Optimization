@@ -1,72 +1,41 @@
-import pandas as pd
-import matplotlib.pyplot as plt
-import seaborn as sns
 import os
 
-# =========================
-# Plot settings (journal-quality)
-# =========================
-sns.set_style("whitegrid")
-plt.rcParams.update({
-    "font.size": 12,
-    "axes.labelsize": 14,
-    "axes.titlesize": 15
-})
+import matplotlib.pyplot as plt
+import pandas as pd
 
-def plot_pareto_front(pareto_path, save_dir="results/figures"):
-    if not os.path.exists(pareto_path):
-        raise FileNotFoundError(f"Pareto file not found: {pareto_path}")
+plt.rcParams.update({"font.size": 12, "axes.labelsize": 13, "axes.titlesize": 14})
 
-    os.makedirs(save_dir, exist_ok=True)
+DATA = "data/chlorella_cleaned.csv"
+OBS = {"N_rem": "N Removal Efficiency (%)", "P_rem": "P Removal Efficiency (%)",
+       "Biomass": "Biomass Yield (g/L)"}
+LABEL = {"N_rem": "Nitrogen removal (%)", "P_rem": "Phosphorus removal (%)",
+         "Biomass": "Biomass yield (g/L)"}
 
-    # Load Pareto data
-    df = pd.read_csv(pareto_path)
-    print("[INFO] Pareto front loaded:", df.shape)
 
-    # =========================
-    # Figure 1: Biomass vs N removal
-    # =========================
-    plt.figure(figsize=(8, 6))
-    sns.scatterplot(
-        data=df,
-        x="N_rem",
-        y="Biomass",
-        hue="COD_rem",
-        palette="viridis",
-        s=70,
-        edgecolor="black"
-    )
-    plt.xlabel("Nitrogen Removal Efficiency (%)")
-    plt.ylabel("Biomass Yield (g/L)")
-    plt.title("Pareto Front: Biomass vs Nitrogen Removal")
-    plt.legend(title="COD Removal (%)")
+def plot(x, pareto, obs, save_dir):
+    plt.figure(figsize=(7.5, 5.5))
+    o = obs[[OBS[x], OBS["Biomass"]]].dropna()
+    plt.scatter(o[OBS[x]], o[OBS["Biomass"]], s=45, facecolors="none",
+                edgecolors="grey", label=f"Observed rows (n={len(o)})")
+    plt.errorbar(pareto[x], pareto["Biomass"],
+                 xerr=pareto[x + "_tree_sd"], yerr=pareto["Biomass_tree_sd"],
+                 fmt="o", color="tab:green", ecolor="tab:green", alpha=0.8,
+                 capsize=3, label="Model optimum (±1 SD across trees)")
+    plt.xlabel(LABEL[x])
+    plt.ylabel(LABEL["Biomass"])
+    plt.title(f"Biomass vs {LABEL[x].split(' (')[0].lower()}: model optimum and data")
+    plt.legend(fontsize=10)
     plt.tight_layout()
-    plt.savefig(f"{save_dir}/pareto_biomass_vs_N.png", dpi=300)
+    path = os.path.join(save_dir, f"pareto_biomass_vs_{x.split('_')[0]}.png")
+    plt.savefig(path, dpi=300)
     plt.close()
+    print("[SUCCESS] saved", path)
 
-    # =========================
-    # Figure 2: Biomass vs COD removal
-    # =========================
-    plt.figure(figsize=(8, 6))
-    sns.scatterplot(
-        data=df,
-        x="COD_rem",
-        y="Biomass",
-        hue="N_rem",
-        palette="plasma",
-        s=70,
-        edgecolor="black"
-    )
-    plt.xlabel("COD Removal Efficiency (%)")
-    plt.ylabel("Biomass Yield (g/L)")
-    plt.title("Pareto Front: Biomass vs COD Removal")
-    plt.legend(title="N Removal (%)")
-    plt.tight_layout()
-    plt.savefig(f"{save_dir}/pareto_biomass_vs_COD.png", dpi=300)
-    plt.close()
-
-    print("[SUCCESS] Pareto plots saved to results/figures/")
 
 if __name__ == "__main__":
-    PARETO_FILE = "results/pareto/pareto_front.csv"
-    plot_pareto_front(PARETO_FILE)
+    save_dir = "results/figures"
+    os.makedirs(save_dir, exist_ok=True)
+    pareto = pd.read_csv("results/pareto/pareto_front.csv")
+    obs = pd.read_csv(DATA)
+    for x in ["N_rem", "P_rem"]:
+        plot(x, pareto, obs, save_dir)

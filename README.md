@@ -1,133 +1,90 @@
-# AI-Chlorella-Optimization  
-### AI-assisted Pareto Decision Support for Nutrient and Biomass Trade-offs in Chlorella vulgaris Aquaculture Wastewater Treatment
+# AI-Chlorella-Optimization
+### Surrogate models and Pareto search for *Chlorella vulgaris* cultivation in aquaculture wastewater — an exploratory study
 
 ## Overview
-This repository provides the computational framework and supplementary materials supporting the research presented at **CITA 2026**, focusing on **AI-driven multi-objective optimization** of *Chlorella vulgaris* cultivation in aquaculture wastewater.
+This repository contains an exploratory framework that links cultivation conditions of *Chlorella vulgaris* in aquaculture wastewater to four outcomes — nitrogen (N) removal, phosphorus (P) removal, COD removal and biomass yield — and searches for operating conditions that balance them.
 
-The framework integrates:
-- Machine Learning regression models (Random Forest / XGBoost)
-- Multi-objective evolutionary optimization (NSGA-II)
-- Pareto-front analysis for sustainable decision-making
+It combines:
+- one random-forest regression model per outcome (surrogate models),
+- leave-one-out cross-validation against a simple baseline,
+- multi-objective search with NSGA-II over operating conditions only.
 
-The goal is to identify optimal trade-offs between **nutrient removal efficiency** and **biomass productivity**, enabling scalable and environmentally safe aquaculture wastewater treatment.
-
----
-
-## Key Research Objectives
-- Maximize **Nitrogen (N)** and **Phosphorus (P)** removal efficiencies
-- Enhance **COD reduction**
-- Maximize **biomass yield** of *Chlorella vulgaris*
-- Identify **Pareto-optimal operating conditions** using NSGA-II
+**Status:** exploratory. The dataset is very small (see *Data and limitations*), so the results show how the method works; they are not validated recommendations for operating a treatment system.
 
 ---
 
-## Scientific Contributions
-- AI-assisted surrogate modeling for biological wastewater systems to predict multiple outputs (N removal, COD reduction, biomass yield)
-- An applications of **NSGA-II–based Pareto optimization** applied to *Chlorella vulgaris* aquaculture wastewater treatment
-- Data-driven insight into trade-offs between remediation efficiency and biomass growth
+## Data and limitations
+`data/chlorella_cleaned.csv` holds **14 rows** compiled from published studies (Mendeley Data, MDPI and Elsevier journals, and aquaculture studies). Only processed values are shared; the original data remain in the source publications.
+
+Read the results with these limits in mind:
+- **Few rows.** N and P removal are reported in 14 rows, biomass yield in 13, and COD removal in only 5. COD removal is therefore summarised but not modelled.
+- **Rows are not independent.** Ten rows share the same influent (TN₀ = 55 mg/L, TP₀ = 7.1 mg/L, COD₀ = 420) and probably come from a single source study. The source of each row is not stored in the cleaned file, so a leave-one-study-out test is not yet possible.
+- **Narrow range.** pH 7.0–8.0, light 100–160 µmol/m²/s, 24–30 °C, 5–7 days. The search stays inside this range on purpose.
+- **Rough uncertainty.** The spread across the trees of a random forest is reported as a rough uncertainty. It is not a calibrated interval.
 
 ---
 
-## Project Structure
-The repository follows a standard data science layout:
+## Results (v1.1)
+Leave-one-out cross-validation (`results/validation/loocv_metrics.csv`), compared with a baseline that always predicts the mean of the training rows:
+
+| Outcome | Rows | MAE, forest | MAE, mean baseline | R², forest |
+|---|---|---|---|---|
+| N removal (%) | 14 | 5.09 | 7.04 | 0.25 |
+| P removal (%) | 14 | 8.02 | 9.95 | 0.18 |
+| Biomass (g/L) | 13 | 0.51 | 0.55 | −0.08 |
+| COD removal (%) | 5 | not modelled | — | — |
+
+- The forest predicts N and P removal somewhat better than the mean. For biomass it is no better than the mean (R² below zero).
+- For the most common influent (TN₀ 55, TP₀ 7.1, COD₀ 420), the search converges to a single region rather than a broad trade-off curve: **pH ≈ 7.8, temperature ≈ 29–30 °C, about 6.8 days**, with light between 128 and 159 µmol/m²/s. The predicted outcomes are about 93 % N removal (±3), 91 % P removal (±4–5) and 2.0 g/L biomass (±0.5), where ± is one standard deviation across trees.
+- With this little data the model cannot separate a real trade-off from noise. The next step is more data, not a finer optimiser.
+
+Figures in `results/figures/` show the model optimum against the observed rows.
+
+---
+
+## Changes in v1.1
+| v1.0 | v1.1 | Why |
+|---|---|---|
+| Dropped every row with any missing outcome, leaving 5 rows; trained on 4 and tested on 1 | One model per outcome, each using every row where that outcome is reported | v1.0 trained on 4 rows, and R² on a single test row is undefined |
+| 80/20 split | Leave-one-out cross-validation with a mean baseline | Usable validation for 13–14 rows |
+| Influent TN₀, TP₀ and COD₀ were decision variables | Influent fixed to a scenario; only pH, light, temperature and time are optimised | An operator does not choose the wastewater that arrives |
+| Search bounds well outside the data (e.g. COD₀ 150–600) | Search limited to the observed range | Random forests cannot extrapolate |
+| COD removal optimised | COD removal not modelled (5 rows) | Too few rows |
+| No uncertainty | Spread across trees and distance to the nearest observed condition for every solution | Shows how far each recommendation can be trusted |
+
+---
+
+## Project structure
+```
 AI-Chlorella-Optimization/
-│
 ├── data/
-│ ├── chlorella_raw.csv               # Raw experimental data
-│ └── chlorella_cleaned.csv           # Cleaned and processed dataset for training
-│
+│   └── chlorella_cleaned.csv        # processed dataset (14 rows)
 ├── src/
-│ ├── preprocess.py                  # Data cleaning and imputation
-│ ├── train_model.py                 # Multi-output ML + NSGA-II optimization
-│ └── visualize_pareto.py            # Pareto front visualization
-│
+│   ├── preprocess.py                # cleaning; needs the raw file, which is not redistributed
+│   ├── train_model.py               # per-outcome forests, LOOCV, NSGA-II
+│   └── visualize_pareto.py          # figures
 ├── results/
-│ ├── models/                        # Saved machine learning models
-│ ├── pareto/                        # Pareto front data from optimization
-│ │ └── pareto_front.csv             # Pareto front of optimal solutions
-│ └── figures/                       # Figures for results and publications
-│
-├── requirements.txt                 # Required dependencies for environment setup
-└── README.md                        # Project overview and instructions
+│   ├── validation/                  # LOOCV metrics and the influent scenario
+│   ├── pareto/pareto_front.csv      # solutions with tree spread and distance to data
+│   └── figures/
+└── requirements.txt
+```
 
+## How to run
+```bash
+git clone https://github.com/phthienan99/AI-Chlorella-Optimization
+cd AI-Chlorella-Optimization
+python -m venv venv && source venv/bin/activate   # Windows: venv\Scripts\activate
+pip install -r requirements.txt
+python src/train_model.py        # validation + Pareto search
+python src/visualize_pareto.py   # figures
+```
+`src/preprocess.py` needs `data/chlorella_raw.csv`, which is not included because the raw values belong to the source publications. The cleaned file above is enough to reproduce every result.
 
----
+## Next steps
+1. Add more published studies, and keep a source column so the model can be tested on studies it has not seen.
+2. Replace the tree spread with calibrated prediction intervals (for example, conformal prediction) and report their coverage.
+3. Model COD removal once enough rows report it.
 
-## Methodology
-1. **Data preprocessing**
-   - Missing-value imputation for incomplete records
-   - Standardization of input features to ensure uniformity in model performance.
-2. **Multi-output regression**
-   - Random Forest and XGBoost are trained to predict:
-        Nitrogen (N) removal efficiency
-        Phosphorus (P) removal efficiency
-        COD reduction efficiency
-        Biomass yield
-    These models are used to develop surrogate models that can predict the outcomes based on experimental conditions.
-3. **NSGA-II optimization**
-   - Using NSGA-II (Non-dominated Sorting Genetic Algorithm II), the framework identifies Pareto-optimal solutions that balance competing objectives:
-        Maximize N removal efficiency
-        Maximize COD removal efficiency
-        Maximize biomass yield
-The optimization identifies the best trade-offs between these objectives and provides a spectrum of feasible solutions.
-4. **Pareto front analysis**
-   - Pareto front analysis is performed to visually explore the trade-offs between nutrient recovery and biomass yield.
-   - The generated Pareto front guides decision-making for sustainable treatment strategies.
-
----
-
-## Getting Started
-To replicate this study, first ensure you have a Python environment set up.
-
-1. **Clone the repository:**
-    ```bash
-    git clone https://github.com/<your-username>/AI-Chlorella-Optimization
-    cd AI-Chlorella-Optimization
-    ```
-2. **Create & Activate the virtual environment:**
-    *   python -m venv venv
-    *   Windows: `venv\Scripts\activate`
-    *   macOS/Linux: `source venv/bin/activate`
-3. **Install dependencies:**
-    ```bash
-    pip install -r requirements.txt
-    ```
-4.  **Run the main processing script:**
-    ```bash
-    python src/preprocess.py
-    ```
-5.  **Train model + generate Pareto front**
-    ```bash
-    python src/train_model.py
-    ```
-6.  **Visualize results**
-    ```bash
-    python src/visualize_pareto.py
-    ```
-
-## Data Sources
-The dataset used in this study was compiled and processed from multiple peer-reviewed
-publications and publicly available repositories, including:
-* Mendeley Data
-* MDPI journals (e.g., *Water*, *Toxics*, *Algal Research*)
-* Elsevier journals
-* National and international aquaculture-related studies
-
-Only processed and derived data are provided in this repository.
-Original raw data remain available in the respective source publications.
-All data are used strictly for academic research purposes.
-
-
-## Relevance & Impact
-
-This work supports:
-*   Sustainable aquaculture management
-*   Circular bioeconomy strategies
-*   Data-driven environmental policy and sustainable resource management (EPA, DOE-aligned)
-*   The framework is designed for scalability, transparency, and reproducibility.
-
-## Contributing & Contact
-We welcome collaboration and feedback. If you are interested in this research area or potential partnerships, please reach out via [phthienan99@gmail.com] or connect on [https://www.linkedin.com/in/phthienan99/].
-
----
-Developed by [AnPham] | Presented at CITA 2026.
+## Use
+For academic and research purposes. Please cite the original publications for the underlying data.

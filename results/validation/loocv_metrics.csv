@@ -1,0 +1,5 @@
+output,rows_available,loocv_mae_forest,loocv_mae_mean_baseline,loocv_r2_forest,forest_better_than_baseline,note
+N_rem,14,5.0949681032327465,7.0364835164835196,0.25423792166876436,True,
+P_rem,14,8.015622716879687,9.948461538461535,0.17506093598477857,True,
+COD_rem,5,,,,,not modelled: fewer than 8 rows
+Biomass,13,0.5140195156695152,0.5546153846153847,-0.08098863388798438,True,
