@@ -1,0 +1,17 @@
+cff-version: 1.2.0
+message: "If you use this software or data, please cite it as below."
+type: software
+title: "AI-Chlorella-Optimization: surrogate models and Pareto search for Chlorella vulgaris cultivation in aquaculture wastewater"
+authors:
+  - family-names: "Pham"
+    given-names: "Huynh Thien An"
+version: "1.1.1"
+date-released: "2026-12-03"
+doi: "10.5281/zenodo.24793766"
+license: MIT
+repository-code: "https://github.com/phthienan99/AI-Chlorella-Optimization"
+keywords:
+  - Chlorella vulgaris
+  - wastewater treatment
+  - random forest
+  - NSGA-II

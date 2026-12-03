@@ -1,6 +1,8 @@
 # AI-Chlorella-Optimization
 ### Surrogate models and Pareto search for *Chlorella vulgaris* cultivation in aquaculture wastewater — an exploratory study
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24793766.svg)](https://doi.org/10.5281/zenodo.24793766)
+
 ## Overview
 This repository contains an exploratory framework that links cultivation conditions of *Chlorella vulgaris* in aquaculture wastewater to four outcomes — nitrogen (N) removal, phosphorus (P) removal, COD removal and biomass yield — and searches for operating conditions that balance them.
 
